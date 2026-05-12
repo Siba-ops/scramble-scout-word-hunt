@@ -295,14 +295,7 @@ function Index() {
             </p>
             <div className="flex gap-3 justify-center">
               <button
-                onClick={() => {
-                  setRound(pickRound(difficulty));
-                  setIndex(0);
-                  setScore(0);
-                  setStreak(0);
-                  setSolved(0);
-                  setTimeLeft(TIMER_SECONDS);
-                }}
+                onClick={() => difficulty && void loadRound(difficulty)}
                 className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium"
               >
                 Play again
