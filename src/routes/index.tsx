@@ -71,10 +71,11 @@ function Index() {
   // timer countdown
   useEffect(() => {
     if (difficulty !== "timer") return;
+    if (loading || round.length === 0) return;
     if (timeLeft <= 0) return;
     const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
     return () => clearInterval(id);
-  }, [difficulty, timeLeft]);
+  }, [difficulty, timeLeft, loading, round.length]);
 
   const current = round[index];
   const timerOver = difficulty === "timer" && timeLeft <= 0;
