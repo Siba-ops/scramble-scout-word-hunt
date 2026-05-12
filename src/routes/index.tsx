@@ -276,7 +276,7 @@ function Index() {
           </section>
         )}
 
-        {!finished && (
+        {!finished && !loading && current && (
           <form onSubmit={submit} className="mb-8">
             <label className="block text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
               Your guess
