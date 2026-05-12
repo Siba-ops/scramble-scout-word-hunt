@@ -1,74 +1,102 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState, useEffect } from "react";
-import { pickRound, type Difficulty } from "@/lib/words";
+import { useState, useEffect, useRef } from "react";
+import { pickRound, POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
 
 export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
       { title: "Scramblify — Unscramble Your Mind" },
-      { name: "description", content: "Scramblify: a cozy word puzzle game. Unscramble your mind across easy, medium, and hard puzzles." },
+      { name: "description", content: "Scramblify: a cozy word puzzle game. Unscramble your mind across easy, medium, hard and timed rounds." },
     ],
   }),
 });
 
 type Round = ReturnType<typeof pickRound>;
 
-const DIFFS: { key: Difficulty; label: string; sub: string; points: number }[] = [
-  { key: "easy", label: "Easy", sub: "3–4 letter words", points: 10 },
-  { key: "medium", label: "Medium", sub: "6 letter words", points: 25 },
-  { key: "hard", label: "Hard", sub: "8–10 letter words", points: 50 },
+const DIFFS: { key: Difficulty; label: string; sub: string; points: string }[] = [
+  { key: "easy", label: "Easy", sub: "Short words", points: "+10 pts" },
+  { key: "medium", label: "Medium", sub: "6 letter words", points: "+25 pts" },
+  { key: "hard", label: "Hard", sub: "8–10 letter words", points: "+50 pts" },
+  { key: "timer", label: "Timer", sub: `${TIMER_SECONDS}s, mixed words`, points: "+15 pts" },
 ];
-
-const POINTS: Record<Difficulty, number> = { easy: 10, medium: 25, hard: 50 };
 
 function Index() {
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [round, setRound] = useState<Round>([]);
-  const [found, setFound] = useState<Set<string>>(new Set());
+  const [index, setIndex] = useState(0);
   const [guess, setGuess] = useState("");
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [lastBonus, setLastBonus] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+  const [solved, setSolved] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (difficulty) {
       setRound(pickRound(difficulty));
-      setFound(new Set());
+      setIndex(0);
       setGuess("");
       setScore(0);
+      setStreak(0);
+      setLastBonus(0);
+      setSolved(0);
+      setTimeLeft(TIMER_SECONDS);
     }
   }, [difficulty]);
 
-  const allWords = useMemo(() => round.map((r) => r.word), [round]);
-  const complete = round.length > 0 && found.size === round.length;
+  // timer countdown
+  useEffect(() => {
+    if (difficulty !== "timer") return;
+    if (timeLeft <= 0) return;
+    const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
+    return () => clearInterval(id);
+  }, [difficulty, timeLeft]);
+
+  const current = round[index];
+  const timerOver = difficulty === "timer" && timeLeft <= 0;
+  const complete = difficulty !== "timer" && round.length > 0 && index >= round.length;
+  const finished = complete || timerOver;
 
   useEffect(() => {
-    if (complete && score > best) setBest(score);
-  }, [complete, score, best]);
+    if (finished && score > best) setBest(score);
+    if (finished && streak > bestStreak) setBestStreak(streak);
+  }, [finished, score, best, streak, bestStreak]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!current || finished) return;
     const g = guess.trim().toUpperCase();
     if (!g) return;
-    if (allWords.includes(g) && !found.has(g)) {
-      const next = new Set(found);
-      next.add(g);
-      setFound(next);
+    if (g === current.word) {
+      const newStreak = streak + 1;
+      const bonus = newStreak >= 2 ? newStreak * 5 : 0;
+      const base = difficulty ? POINTS[difficulty] : 0;
+      setScore((s) => s + base + bonus);
+      setStreak(newStreak);
+      setLastBonus(bonus);
+      setSolved((n) => n + 1);
       setFlash("ok");
-      if (difficulty) setScore((s) => s + POINTS[difficulty]);
+      setIndex((i) => i + 1);
     } else {
-      setFlash("bad");
       setScore((s) => Math.max(0, s - 2));
+      setStreak(0);
+      setLastBonus(0);
+      setFlash("bad");
     }
     setGuess("");
-    setTimeout(() => setFlash(null), 900);
+    setTimeout(() => setFlash(null), 800);
+    setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   if (!difficulty) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center px-6 py-16">
-        <div className="max-w-2xl w-full text-center">
+        <div className="max-w-3xl w-full text-center">
           <p className="uppercase tracking-[0.3em] text-xs text-muted-foreground mb-4">A cozy word game</p>
           <h1 className="text-6xl md:text-8xl font-black mb-4 leading-[0.9]">
             Scram<span className="italic font-light text-primary">blify</span>.
@@ -77,14 +105,16 @@ function Index() {
             Unscramble Your Mind
           </p>
           <p className="text-base text-muted-foreground mb-12 max-w-md mx-auto">
-            Letters are jumbled. Your job is to put them back. Pick your challenge.
+            One word at a time. Build streaks for bonus points. Pick your challenge.
           </p>
-          {best > 0 && (
+          {(best > 0 || bestStreak > 0) && (
             <p className="text-sm text-muted-foreground mb-6">
               Best score: <span className="font-display font-bold text-foreground tabular-nums">{best}</span>
+              <span className="mx-3">·</span>
+              Best streak: <span className="font-display font-bold text-foreground tabular-nums">{bestStreak}</span>
             </p>
           )}
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {DIFFS.map((d) => (
               <button
                 key={d.key}
@@ -94,7 +124,7 @@ function Index() {
               >
                 <div className="text-2xl font-display font-bold mb-1">{d.label}</div>
                 <div className="text-sm text-muted-foreground">{d.sub}</div>
-                <div className="text-xs text-primary mt-2 font-medium">+{d.points} pts / word</div>
+                <div className="text-xs text-primary mt-2 font-medium">{d.points}</div>
                 <div className="mt-4 text-primary text-sm font-medium opacity-0 group-hover:opacity-100 transition">
                   Play →
                 </div>
@@ -136,96 +166,135 @@ function Index() {
           <h1 className="text-2xl font-display font-bold">
             Scram<span className="italic font-light text-primary">blify</span>
           </h1>
-          <div className="text-sm text-muted-foreground tabular-nums">
-            {found.size} / {round.length}
+          <div className="text-sm text-muted-foreground tabular-nums capitalize">
+            {difficulty}
           </div>
         </header>
 
-        <div className="grid grid-cols-2 gap-3 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
             <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">Score</div>
             <div className="font-display text-3xl font-bold tabular-nums">{score}</div>
           </div>
           <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">Streak</div>
+            <div className="font-display text-3xl font-bold tabular-nums">
+              {streak}
+              {lastBonus > 0 && (
+                <span className="text-sm text-primary ml-2 font-medium">+{lastBonus}</span>
+              )}
+            </div>
+          </div>
+          <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
             <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">Best</div>
             <div className="font-display text-3xl font-bold tabular-nums">{best}</div>
           </div>
+          <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">
+              {difficulty === "timer" ? "Time" : "Word"}
+            </div>
+            <div
+              className="font-display text-3xl font-bold tabular-nums"
+              style={{
+                color:
+                  difficulty === "timer" && timeLeft <= 10
+                    ? "var(--destructive)"
+                    : undefined,
+              }}
+            >
+              {difficulty === "timer"
+                ? `${timeLeft}s`
+                : `${Math.min(index + 1, round.length)}/${round.length}`}
+            </div>
+          </div>
         </div>
 
-        <section className="mb-10">
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4">Scrambled words</p>
-          <div className="flex flex-wrap gap-3">
-            {round.map((r) => {
-              const done = found.has(r.word);
-              return (
-                <div
-                  key={r.word}
-                  className={`flex gap-1.5 transition-all ${done ? "opacity-50" : ""}`}
+        {!finished && current && (
+          <section className="mb-10">
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4 text-center">
+              Unscramble this word
+            </p>
+            <div className="flex justify-center flex-wrap gap-2 md:gap-3 mb-2">
+              {current.scrambled.split("").map((ch, i) => (
+                <span
+                  key={i}
+                  className="w-12 h-14 md:w-16 md:h-20 rounded-lg bg-card flex items-center justify-center font-display font-bold text-2xl md:text-4xl"
+                  style={{ boxShadow: "var(--shadow-tile)" }}
                 >
-                  {(done ? r.word : r.scrambled).split("").map((ch: string, i: number) => (
-                    <span
-                      key={i}
-                      className="w-10 h-12 md:w-12 md:h-14 rounded-lg bg-card flex items-center justify-center font-display font-bold text-xl md:text-2xl"
-                      style={{
-                        boxShadow: done ? "var(--shadow-tile-active)" : "var(--shadow-tile)",
-                        background: done ? "var(--success)" : "var(--card)",
-                        color: done ? "var(--success-foreground)" : "var(--card-foreground)",
-                      }}
-                    >
-                      {ch}
-                    </span>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                  {ch}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
 
-        <form onSubmit={submit} className="mb-8">
-          <label className="block text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
-            Your guess
-          </label>
-          <div className="flex gap-2">
-            <input
-              autoFocus
-              value={guess}
-              onChange={(e) => setGuess(e.target.value)}
-              placeholder="Type an unscrambled word…"
-              className={`flex-1 px-5 py-4 rounded-xl bg-card border-2 font-display text-lg uppercase tracking-wider outline-none transition-all ${
-                flash === "ok"
-                  ? "border-success"
-                  : flash === "bad"
-                  ? "border-destructive"
-                  : "border-border focus:border-primary"
-              }`}
-              disabled={complete}
-            />
-            <button
-              type="submit"
-              className="px-6 py-4 rounded-xl bg-primary text-primary-foreground font-medium transition hover:opacity-90 disabled:opacity-50"
-              disabled={complete}
-            >
-              Submit
-            </button>
-          </div>
-        </form>
+        {!finished && (
+          <form onSubmit={submit} className="mb-8">
+            <label className="block text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
+              Your guess
+            </label>
+            <div className="flex gap-2">
+              <input
+                ref={inputRef}
+                autoFocus
+                value={guess}
+                onChange={(e) => setGuess(e.target.value)}
+                placeholder="Type the unscrambled word…"
+                className={`flex-1 px-5 py-4 rounded-xl bg-card border-2 font-display text-lg uppercase tracking-wider outline-none transition-all ${
+                  flash === "ok"
+                    ? "border-success"
+                    : flash === "bad"
+                    ? "border-destructive"
+                    : "border-border focus:border-primary"
+                }`}
+              />
+              <button
+                type="submit"
+                className="px-6 py-4 rounded-xl bg-primary text-primary-foreground font-medium transition hover:opacity-90"
+              >
+                Submit
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-3">
+              Wrong guess: −2 pts · Streak ≥ 2: bonus = streak × 5
+            </p>
+          </form>
+        )}
 
-        {complete && (
-          <div className="text-center p-6 rounded-2xl bg-card" style={{ boxShadow: "var(--shadow-tile)" }}>
-            <p className="font-display text-2xl mb-1">All unscrambled. Beautiful.</p>
-            <p className="text-muted-foreground mb-4">
+        {finished && (
+          <div className="text-center p-8 rounded-2xl bg-card" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <p className="font-display text-3xl mb-2">
+              {timerOver ? "Time's up!" : "All unscrambled. Beautiful."}
+            </p>
+            <p className="text-muted-foreground mb-1">
               Final score: <span className="font-display font-bold text-foreground tabular-nums">{score}</span>
             </p>
-            <button
-              onClick={() => {
-                setRound(pickRound(difficulty));
-                setFound(new Set());
-                setScore(0);
-              }}
-              className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium"
-            >
-              Play again
-            </button>
+            <p className="text-muted-foreground mb-6">
+              Words solved: <span className="font-display font-bold text-foreground tabular-nums">{solved}</span>
+              <span className="mx-3">·</span>
+              Best streak: <span className="font-display font-bold text-foreground tabular-nums">{bestStreak}</span>
+            </p>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={() => {
+                  setRound(pickRound(difficulty));
+                  setIndex(0);
+                  setScore(0);
+                  setStreak(0);
+                  setSolved(0);
+                  setTimeLeft(TIMER_SECONDS);
+                }}
+                className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium"
+              >
+                Play again
+              </button>
+              <button
+                onClick={() => setDifficulty(null)}
+                className="px-6 py-3 rounded-xl bg-card border border-border font-medium"
+              >
+                Menu
+              </button>
+            </div>
           </div>
         )}
       </div>
