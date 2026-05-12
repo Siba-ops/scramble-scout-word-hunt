@@ -20,7 +20,7 @@ const POOLS: Record<Difficulty, string[]> = {
 
 const COUNT: Record<Difficulty, number> = { easy: 5, medium: 6, hard: 6 };
 
-function shuffleStr(s: string) {
+function shuffleStr(s: string): string {
   const a = s.split("");
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

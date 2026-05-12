@@ -114,7 +114,7 @@ function Index() {
                   key={r.word}
                   className={`flex gap-1.5 transition-all ${done ? "opacity-50" : ""}`}
                 >
-                  {(done ? r.word : r.scrambled).split("").map((ch, i) => (
+                  {(done ? r.word : r.scrambled).split("").map((ch: string, i: number) => (
                     <span
                       key={i}
                       className="w-10 h-12 md:w-12 md:h-14 rounded-lg bg-card flex items-center justify-center font-display font-bold text-xl md:text-2xl"
