@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Round = ReturnType<typeof pickRound>;
+type Round = Array<{ word: string; scrambled: string }>;
 
 const DIFFS: { key: Difficulty; label: string; sub: string; points: string }[] = [
   { key: "easy", label: "Easy", sub: "Short words", points: "+10 pts" },
