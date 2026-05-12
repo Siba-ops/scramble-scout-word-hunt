@@ -6,19 +6,21 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "Scrambled — A cozy word puzzle game" },
-      { name: "description", content: "Unscramble words across easy, medium, and hard puzzles in this warm, minimal word game." },
+      { title: "Scramblify — Unscramble Your Mind" },
+      { name: "description", content: "Scramblify: a cozy word puzzle game. Unscramble your mind across easy, medium, and hard puzzles." },
     ],
   }),
 });
 
 type Round = ReturnType<typeof pickRound>;
 
-const DIFFS: { key: Difficulty; label: string; sub: string }[] = [
-  { key: "easy", label: "Easy", sub: "3–4 letter words" },
-  { key: "medium", label: "Medium", sub: "6 letter words" },
-  { key: "hard", label: "Hard", sub: "8–10 letter words" },
+const DIFFS: { key: Difficulty; label: string; sub: string; points: number }[] = [
+  { key: "easy", label: "Easy", sub: "3–4 letter words", points: 10 },
+  { key: "medium", label: "Medium", sub: "6 letter words", points: 25 },
+  { key: "hard", label: "Hard", sub: "8–10 letter words", points: 50 },
 ];
+
+const POINTS: Record<Difficulty, number> = { easy: 10, medium: 25, hard: 50 };
 
 function Index() {
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
@@ -26,17 +28,24 @@ function Index() {
   const [found, setFound] = useState<Set<string>>(new Set());
   const [guess, setGuess] = useState("");
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState(0);
 
   useEffect(() => {
     if (difficulty) {
       setRound(pickRound(difficulty));
       setFound(new Set());
       setGuess("");
+      setScore(0);
     }
   }, [difficulty]);
 
   const allWords = useMemo(() => round.map((r) => r.word), [round]);
   const complete = round.length > 0 && found.size === round.length;
+
+  useEffect(() => {
+    if (complete && score > best) setBest(score);
+  }, [complete, score, best]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,11 +56,13 @@ function Index() {
       next.add(g);
       setFound(next);
       setFlash("ok");
+      if (difficulty) setScore((s) => s + POINTS[difficulty]);
     } else {
       setFlash("bad");
+      setScore((s) => Math.max(0, s - 2));
     }
     setGuess("");
-    setTimeout(() => setFlash(null), 400);
+    setTimeout(() => setFlash(null), 900);
   }
 
   if (!difficulty) {
@@ -59,12 +70,20 @@ function Index() {
       <main className="min-h-screen flex flex-col items-center justify-center px-6 py-16">
         <div className="max-w-2xl w-full text-center">
           <p className="uppercase tracking-[0.3em] text-xs text-muted-foreground mb-4">A cozy word game</p>
-          <h1 className="text-6xl md:text-8xl font-black mb-6 leading-[0.9]">
-            Scram<span className="italic font-light text-primary">bled</span>.
+          <h1 className="text-6xl md:text-8xl font-black mb-4 leading-[0.9]">
+            Scram<span className="italic font-light text-primary">blify</span>.
           </h1>
-          <p className="text-lg text-muted-foreground mb-12 max-w-md mx-auto">
+          <p className="font-display italic text-2xl md:text-3xl text-foreground/80 mb-4">
+            Unscramble Your Mind
+          </p>
+          <p className="text-base text-muted-foreground mb-12 max-w-md mx-auto">
             Letters are jumbled. Your job is to put them back. Pick your challenge.
           </p>
+          {best > 0 && (
+            <p className="text-sm text-muted-foreground mb-6">
+              Best score: <span className="font-display font-bold text-foreground tabular-nums">{best}</span>
+            </p>
+          )}
           <div className="grid sm:grid-cols-3 gap-4">
             {DIFFS.map((d) => (
               <button
@@ -75,7 +94,8 @@ function Index() {
               >
                 <div className="text-2xl font-display font-bold mb-1">{d.label}</div>
                 <div className="text-sm text-muted-foreground">{d.sub}</div>
-                <div className="mt-6 text-primary text-sm font-medium opacity-0 group-hover:opacity-100 transition">
+                <div className="text-xs text-primary mt-2 font-medium">+{d.points} pts / word</div>
+                <div className="mt-4 text-primary text-sm font-medium opacity-0 group-hover:opacity-100 transition">
                   Play →
                 </div>
               </button>
@@ -87,7 +107,24 @@ function Index() {
   }
 
   return (
-    <main className="min-h-screen px-6 py-10">
+    <main className="min-h-screen px-6 py-10 relative">
+      {flash && (
+        <div
+          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center animate-fade-in"
+          aria-live="polite"
+        >
+          <div
+            className="font-display font-black text-7xl md:text-9xl italic tracking-tight"
+            style={{
+              color: flash === "ok" ? "var(--success)" : "var(--destructive)",
+              textShadow: "0 8px 30px rgba(0,0,0,0.15)",
+            }}
+          >
+            {flash === "ok" ? "Perfect!" : "Try again"}
+          </div>
+        </div>
+      )}
+
       <div className="max-w-3xl mx-auto">
         <header className="flex items-center justify-between mb-10">
           <button
@@ -97,12 +134,23 @@ function Index() {
             ← Menu
           </button>
           <h1 className="text-2xl font-display font-bold">
-            Scram<span className="italic font-light text-primary">bled</span>
+            Scram<span className="italic font-light text-primary">blify</span>
           </h1>
           <div className="text-sm text-muted-foreground tabular-nums">
             {found.size} / {round.length}
           </div>
         </header>
+
+        <div className="grid grid-cols-2 gap-3 mb-8">
+          <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">Score</div>
+            <div className="font-display text-3xl font-bold tabular-nums">{score}</div>
+          </div>
+          <div className="rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-1">Best</div>
+            <div className="font-display text-3xl font-bold tabular-nums">{best}</div>
+          </div>
+        </div>
 
         <section className="mb-10">
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4">Scrambled words</p>
@@ -147,7 +195,7 @@ function Index() {
                 flash === "ok"
                   ? "border-success"
                   : flash === "bad"
-                  ? "border-destructive animate-pulse"
+                  ? "border-destructive"
                   : "border-border focus:border-primary"
               }`}
               disabled={complete}
@@ -164,11 +212,15 @@ function Index() {
 
         {complete && (
           <div className="text-center p-6 rounded-2xl bg-card" style={{ boxShadow: "var(--shadow-tile)" }}>
-            <p className="font-display text-2xl mb-3">All unscrambled. Beautiful.</p>
+            <p className="font-display text-2xl mb-1">All unscrambled. Beautiful.</p>
+            <p className="text-muted-foreground mb-4">
+              Final score: <span className="font-display font-bold text-foreground tabular-nums">{score}</span>
+            </p>
             <button
               onClick={() => {
                 setRound(pickRound(difficulty));
                 setFound(new Set());
+                setScore(0);
               }}
               className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium"
             >
