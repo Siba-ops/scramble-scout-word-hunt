@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect, useRef } from "react";
-import { pickRound, POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
+import { generateWords } from "@/lib/words.functions";
 
 export const Route = createFileRoute("/")({
   component: Index,
