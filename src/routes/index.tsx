@@ -228,7 +228,36 @@ function Index() {
           </div>
         </div>
 
-        {!finished && current && (
+        {loading && (
+          <section className="mb-10 text-center py-10">
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
+              Conjuring fresh words…
+            </p>
+            <div className="inline-flex gap-2">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="w-3 h-3 rounded-full bg-primary animate-pulse"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {loadError && !loading && (
+          <section className="mb-10 text-center p-6 rounded-xl bg-card" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <p className="text-destructive mb-3 font-medium">{loadError}</p>
+            <button
+              onClick={() => difficulty && void loadRound(difficulty)}
+              className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
+            >
+              Try again
+            </button>
+          </section>
+        )}
+
+        {!finished && !loading && current && (
           <section className="mb-10">
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4 text-center">
               Unscramble this word
