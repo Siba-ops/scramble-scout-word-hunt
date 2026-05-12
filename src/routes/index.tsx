@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect, useRef } from "react";
-import { pickRound, POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
+import { generateWords } from "@/lib/words.functions";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Round = ReturnType<typeof pickRound>;
+type Round = Array<{ word: string; scrambled: string }>;
 
 const DIFFS: { key: Difficulty; label: string; sub: string; points: string }[] = [
   { key: "easy", label: "Easy", sub: "Short words", points: "+10 pts" },
@@ -34,28 +36,46 @@ function Index() {
   const [lastBonus, setLastBonus] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
   const [solved, setSolved] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const generate = useServerFn(generateWords);
+
+  const loadRound = useCallback(
+    async (d: Difficulty) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const r = await generate({ data: { difficulty: d } });
+        setRound(r);
+        setIndex(0);
+        setGuess("");
+        setScore(0);
+        setStreak(0);
+        setLastBonus(0);
+        setSolved(0);
+        setTimeLeft(TIMER_SECONDS);
+      } catch (e) {
+        setLoadError(e instanceof Error ? e.message : "Could not generate words.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [generate],
+  );
 
   useEffect(() => {
-    if (difficulty) {
-      setRound(pickRound(difficulty));
-      setIndex(0);
-      setGuess("");
-      setScore(0);
-      setStreak(0);
-      setLastBonus(0);
-      setSolved(0);
-      setTimeLeft(TIMER_SECONDS);
-    }
-  }, [difficulty]);
+    if (difficulty) void loadRound(difficulty);
+  }, [difficulty, loadRound]);
 
   // timer countdown
   useEffect(() => {
     if (difficulty !== "timer") return;
+    if (loading || round.length === 0) return;
     if (timeLeft <= 0) return;
     const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
     return () => clearInterval(id);
-  }, [difficulty, timeLeft]);
+  }, [difficulty, timeLeft, loading, round.length]);
 
   const current = round[index];
   const timerOver = difficulty === "timer" && timeLeft <= 0;
@@ -209,7 +229,36 @@ function Index() {
           </div>
         </div>
 
-        {!finished && current && (
+        {loading && (
+          <section className="mb-10 text-center py-10">
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
+              Conjuring fresh words…
+            </p>
+            <div className="inline-flex gap-2">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="w-3 h-3 rounded-full bg-primary animate-pulse"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {loadError && !loading && (
+          <section className="mb-10 text-center p-6 rounded-xl bg-card" style={{ boxShadow: "var(--shadow-tile)" }}>
+            <p className="text-destructive mb-3 font-medium">{loadError}</p>
+            <button
+              onClick={() => difficulty && void loadRound(difficulty)}
+              className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
+            >
+              Try again
+            </button>
+          </section>
+        )}
+
+        {!finished && !loading && current && (
           <section className="mb-10">
             <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4 text-center">
               Unscramble this word
@@ -228,7 +277,7 @@ function Index() {
           </section>
         )}
 
-        {!finished && (
+        {!finished && !loading && current && (
           <form onSubmit={submit} className="mb-8">
             <label className="block text-xs uppercase tracking-[0.25em] text-muted-foreground mb-3">
               Your guess
@@ -276,14 +325,7 @@ function Index() {
             </p>
             <div className="flex gap-3 justify-center">
               <button
-                onClick={() => {
-                  setRound(pickRound(difficulty));
-                  setIndex(0);
-                  setScore(0);
-                  setStreak(0);
-                  setSolved(0);
-                  setTimeLeft(TIMER_SECONDS);
-                }}
+                onClick={() => difficulty && void loadRound(difficulty)}
                 className="px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium"
               >
                 Play again
