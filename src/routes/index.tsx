@@ -36,20 +36,37 @@ function Index() {
   const [lastBonus, setLastBonus] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
   const [solved, setSolved] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const generate = useServerFn(generateWords);
+
+  const loadRound = useCallback(
+    async (d: Difficulty) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const r = await generate({ data: { difficulty: d } });
+        setRound(r);
+        setIndex(0);
+        setGuess("");
+        setScore(0);
+        setStreak(0);
+        setLastBonus(0);
+        setSolved(0);
+        setTimeLeft(TIMER_SECONDS);
+      } catch (e) {
+        setLoadError(e instanceof Error ? e.message : "Could not generate words.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [generate],
+  );
 
   useEffect(() => {
-    if (difficulty) {
-      setRound(pickRound(difficulty));
-      setIndex(0);
-      setGuess("");
-      setScore(0);
-      setStreak(0);
-      setLastBonus(0);
-      setSolved(0);
-      setTimeLeft(TIMER_SECONDS);
-    }
-  }, [difficulty]);
+    if (difficulty) void loadRound(difficulty);
+  }, [difficulty, loadRound]);
 
   // timer countdown
   useEffect(() => {
