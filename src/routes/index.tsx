@@ -217,7 +217,7 @@ function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center">
       <div className="max-w-3xl w-full text-center">
-        <p className="uppercase tracking-[0.3em] text-xs text-muted-foreground mb-4">A cozy word game</p>
+        
         <Brand />
         <p className="font-display italic text-2xl md:text-3xl text-foreground/80 mb-4">Unscramble Your Mind</p>
         <p className="text-base text-muted-foreground mb-12 max-w-md mx-auto">Pick how you'd like to play.</p>
