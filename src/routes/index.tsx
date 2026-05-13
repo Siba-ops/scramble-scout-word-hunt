@@ -696,6 +696,8 @@ function Multiplayer(props: ChildProps) {
     setRoundIdx(0);
     setScores([0, 0]);
     setStreaks([0, 0]);
+    setCluesLeft(MULTI_TOTAL_CLUES);
+    setClueDisplay(null);
     setStage("multi-setup");
   }
 
