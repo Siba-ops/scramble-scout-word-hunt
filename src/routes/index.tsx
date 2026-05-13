@@ -36,7 +36,8 @@ const DIFFS: { key: Difficulty; label: string; sub: string; points: string }[] =
 ];
 
 const MULTI_ROUND_SECONDS = 30;
-const MULTI_TOTAL_ROUNDS = 6; // 3 per team
+const MULTI_TOTAL_ROUNDS = 7;
+const MULTI_TOTAL_CLUES = 5;
 const TEAM_NAMES = ["Team Ember", "Team Frost"] as const;
 const TEAM_COLORS = ["var(--primary)", "var(--success)"] as const;
 
@@ -47,6 +48,25 @@ function shuffle<T>(arr: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// Build a clue: reveal 3 random letters in their correct positions, scramble the rest.
+function buildClue(word: string): string {
+  const n = word.length;
+  const reveals = Math.min(3, n);
+  const indices = shuffle([...Array(n).keys()]).slice(0, reveals);
+  const revealed = new Set(indices);
+  const remainingLetters = shuffle(
+    word.split("").filter((_, i) => !revealed.has(i)),
+  );
+  const out: string[] = [];
+  let r = 0;
+  for (let i = 0; i < n; i++) {
+    if (revealed.has(i)) out.push(word[i]);
+    else out.push(remainingLetters[r++]);
+  }
+  const joined = out.join("");
+  return joined === word && n > reveals ? buildClue(word) : joined;
 }
 
 function Index() {
