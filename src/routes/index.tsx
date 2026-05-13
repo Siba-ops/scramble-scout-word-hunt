@@ -246,7 +246,7 @@ interface ChildProps {
 }
 
 function SinglePlayer(props: ChildProps) {
-  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, inputRef, onExit } = props;
+  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, setReveal, inputRef, onExit } = props;
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [round, setRound] = useState<Round>([]);
   const [index, setIndex] = useState(0);
