@@ -4,6 +4,12 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
 import { generateWords } from "@/lib/words.functions";
 import { sfx } from "@/lib/sound";
+import { useSettings } from "@/lib/settings";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Settings as SettingsIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -214,8 +220,18 @@ function LoadingBlock() {
 /* -------------------- Mode Screen -------------------- */
 
 function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center">
+    <div className="min-h-screen flex flex-col items-center justify-center relative">
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="Settings"
+        className="absolute top-4 right-4 p-3 rounded-full bg-card hover:bg-accent transition"
+        style={{ boxShadow: "var(--shadow-tile)" }}
+      >
+        <SettingsIcon className="w-5 h-5" />
+      </button>
+      <SettingsDialog open={open} onOpenChange={setOpen} />
       <div className="max-w-3xl w-full text-center">
         
         <Brand />
@@ -246,6 +262,80 @@ function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
   );
 }
 
+function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (b: boolean) => void }) {
+  const { settings, update, reset } = useSettings();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Settings</DialogTitle>
+          <DialogDescription>Your preferences are saved automatically.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6 py-2">
+          <div>
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3 block">Theme</Label>
+            <div className="grid grid-cols-2 gap-2">
+              {(["original", "dark"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => update({ theme: t })}
+                  className={`px-4 py-3 rounded-xl border-2 font-medium capitalize transition ${
+                    settings.theme === t ? "border-primary bg-accent/30" : "border-border bg-card hover:border-primary/50"
+                  }`}
+                >
+                  {t === "original" ? "Original" : "Dark"} mode
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground block">Audio</Label>
+            <div className="flex items-center justify-between rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+              <div>
+                <div className="font-medium">Background music</div>
+                <div className="text-xs text-muted-foreground">Gentle ambient loop</div>
+              </div>
+              <Switch checked={settings.music} onCheckedChange={(v) => update({ music: v })} />
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+              <div>
+                <div className="font-medium">Sound effects</div>
+                <div className="text-xs text-muted-foreground">Correct, wrong, ticks, wins</div>
+              </div>
+              <Switch checked={settings.sfx} onCheckedChange={(v) => update({ sfx: v })} />
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3 block">Reset</Label>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="w-full px-4 py-3 rounded-xl bg-destructive text-destructive-foreground font-medium">
+                  Reset all settings & scores
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset everything?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This restores defaults and clears your best score and best streak. This can't be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={reset}>Yes, reset</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /* -------------------- Single Player -------------------- */
 
 type GenFn = (args: { data: { difficulty: Difficulty } }) => Promise<Round>;
@@ -272,9 +362,10 @@ function SinglePlayer(props: ChildProps) {
   const [index, setIndex] = useState(0);
   const [guess, setGuess] = useState("");
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
+  const { settings, recordBest } = useSettings();
+  const best = settings.bestScore;
+  const bestStreak = settings.bestStreak;
   const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
   const [solved, setSolved] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
@@ -319,10 +410,11 @@ function SinglePlayer(props: ChildProps) {
   const finished = complete || timerOver;
 
   useEffect(() => {
-    if (finished && score > best) setBest(score);
-    if (finished && streak > bestStreak) setBestStreak(streak);
-    if (finished) sfx.win();
-  }, [finished, score, best, streak, bestStreak]);
+    if (finished) {
+      recordBest(score, streak);
+      sfx.win();
+    }
+  }, [finished, score, streak, recordBest]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
