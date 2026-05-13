@@ -36,7 +36,8 @@ const DIFFS: { key: Difficulty; label: string; sub: string; points: string }[] =
 ];
 
 const MULTI_ROUND_SECONDS = 30;
-const MULTI_TOTAL_ROUNDS = 6; // 3 per team
+const MULTI_TOTAL_ROUNDS = 7;
+const MULTI_TOTAL_CLUES = 5;
 const TEAM_NAMES = ["Team Ember", "Team Frost"] as const;
 const TEAM_COLORS = ["var(--primary)", "var(--success)"] as const;
 
@@ -47,6 +48,25 @@ function shuffle<T>(arr: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// Build a clue: reveal 3 random letters in their correct positions, scramble the rest.
+function buildClue(word: string): string {
+  const n = word.length;
+  const reveals = Math.min(3, n);
+  const indices = shuffle([...Array(n).keys()]).slice(0, reveals);
+  const revealed = new Set(indices);
+  const remainingLetters = shuffle(
+    word.split("").filter((_, i) => !revealed.has(i)),
+  );
+  const out: string[] = [];
+  let r = 0;
+  for (let i = 0; i < n; i++) {
+    if (revealed.has(i)) out.push(word[i]);
+    else out.push(remainingLetters[r++]);
+  }
+  const joined = out.join("");
+  return joined === word && n > reveals ? buildClue(word) : joined;
 }
 
 function Index() {
@@ -465,6 +485,8 @@ function Multiplayer(props: ChildProps) {
   const [streaks, setStreaks] = useState<[number, number]>([0, 0]);
   const [timeLeft, setTimeLeft] = useState(MULTI_ROUND_SECONDS);
   const [guess, setGuess] = useState("");
+  const [cluesLeft, setCluesLeft] = useState(MULTI_TOTAL_CLUES);
+  const [clueDisplay, setClueDisplay] = useState<string | null>(null);
 
   const activeTeam = (roundIdx % 2) as 0 | 1;
   const teamPlayers = useMemo(
@@ -472,6 +494,19 @@ function Multiplayer(props: ChildProps) {
     [assignments],
   );
   const current = pool[poolIdx];
+  const tilesText = clueDisplay ?? current?.scrambled ?? "";
+
+  // Reset clue display when the round / word changes
+  useEffect(() => {
+    setClueDisplay(null);
+  }, [poolIdx]);
+
+  function useClue() {
+    if (!current || stage !== "multi-play") return;
+    if (cluesLeft <= 0 || clueDisplay) return;
+    setClueDisplay(buildClue(current.word));
+    setCluesLeft((c) => c - 1);
+  }
 
   // Setup players
   function addPlayer() {
@@ -509,6 +544,8 @@ function Multiplayer(props: ChildProps) {
     setStreaks([0, 0]);
     setRoundIdx(0);
     setPoolIdx(0);
+    setCluesLeft(MULTI_TOTAL_CLUES);
+    setClueDisplay(null);
     setStage("multi-reveal");
 
     // pre-load words
@@ -537,9 +574,10 @@ function Multiplayer(props: ChildProps) {
   useEffect(() => {
     if (stage !== "multi-play") return;
     if (timeLeft <= 0) {
-      // timeout: end round
+      // timeout: reveal the word and end round
       sfx.wrong();
       setFlash("bad");
+      if (current) setReveal(current.word);
       setStreaks((s) => {
         const c: [number, number] = [...s] as [number, number];
         c[activeTeam] = 0;
@@ -555,7 +593,7 @@ function Multiplayer(props: ChildProps) {
           setPoolIdx((p) => p + 1);
           setStage("multi-ready");
         }
-      }, 900);
+      }, 1400);
       return;
     }
     const id = setInterval(() => {
@@ -658,6 +696,8 @@ function Multiplayer(props: ChildProps) {
     setRoundIdx(0);
     setScores([0, 0]);
     setStreaks([0, 0]);
+    setCluesLeft(MULTI_TOTAL_CLUES);
+    setClueDisplay(null);
     setStage("multi-setup");
   }
 
@@ -816,18 +856,32 @@ function Multiplayer(props: ChildProps) {
           </div>
           <div className="text-xs text-muted-foreground">{teamPlayers[activeTeam].map((p) => p.name).join(" · ")}</div>
         </div>
-        <div className="grid grid-cols-3 gap-3 mb-8">
+        <div className="grid grid-cols-4 gap-3 mb-8">
           <Stat label="Round" value={`${roundIdx + 1}/${MULTI_TOTAL_ROUNDS}`} />
           <Stat label="Streak" value={streaks[activeTeam]} />
           <Stat label="Time" value={`${timeLeft}s`} danger={timeLeft <= 10} />
+          <Stat label="Clues" value={cluesLeft} />
         </div>
 
         {current && (
           <>
-            <section className="mb-8">
-              <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4 text-center">Unscramble this word</p>
-              <ScrambledTiles s={current.scrambled} />
+            <section className="mb-6">
+              <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground mb-4 text-center">
+                {clueDisplay ? "Clue: 3 letters in place" : "Unscramble this word"}
+              </p>
+              <ScrambledTiles s={tilesText} />
             </section>
+            <div className="flex justify-center mb-4">
+              <button
+                type="button"
+                onClick={useClue}
+                disabled={cluesLeft <= 0 || !!clueDisplay}
+                className="px-4 py-2 rounded-lg bg-card border border-border text-sm font-medium hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition"
+                style={{ boxShadow: "var(--shadow-tile)" }}
+              >
+                {clueDisplay ? "Clue used" : `Use a clue (${cluesLeft} left)`}
+              </button>
+            </div>
             <GuessForm
               inputRef={inputRef}
               value={guess}
@@ -835,7 +889,7 @@ function Multiplayer(props: ChildProps) {
               onSubmit={submitGuess}
               onSkip={skipRound}
               flash={flash}
-              hint="Wrong: −1 pt · Streak ≥ 2: bonus = streak × 5 · Skip ends round"
+              hint="Wrong: −1 pt · Clues: 5 total, 1 per round · Skip reveals the word"
             />
           </>
         )}
