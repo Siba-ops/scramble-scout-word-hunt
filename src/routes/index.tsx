@@ -574,9 +574,10 @@ function Multiplayer(props: ChildProps) {
   useEffect(() => {
     if (stage !== "multi-play") return;
     if (timeLeft <= 0) {
-      // timeout: end round
+      // timeout: reveal the word and end round
       sfx.wrong();
       setFlash("bad");
+      if (current) setReveal(current.word);
       setStreaks((s) => {
         const c: [number, number] = [...s] as [number, number];
         c[activeTeam] = 0;
