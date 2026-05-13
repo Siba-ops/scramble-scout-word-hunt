@@ -220,8 +220,18 @@ function LoadingBlock() {
 /* -------------------- Mode Screen -------------------- */
 
 function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center">
+    <div className="min-h-screen flex flex-col items-center justify-center relative">
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="Settings"
+        className="absolute top-4 right-4 p-3 rounded-full bg-card hover:bg-accent transition"
+        style={{ boxShadow: "var(--shadow-tile)" }}
+      >
+        <SettingsIcon className="w-5 h-5" />
+      </button>
+      <SettingsDialog open={open} onOpenChange={setOpen} />
       <div className="max-w-3xl w-full text-center">
         
         <Brand />
@@ -249,6 +259,80 @@ function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (b: boolean) => void }) {
+  const { settings, update, reset } = useSettings();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Settings</DialogTitle>
+          <DialogDescription>Your preferences are saved automatically.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6 py-2">
+          <div>
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3 block">Theme</Label>
+            <div className="grid grid-cols-2 gap-2">
+              {(["original", "dark"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => update({ theme: t })}
+                  className={`px-4 py-3 rounded-xl border-2 font-medium capitalize transition ${
+                    settings.theme === t ? "border-primary bg-accent/30" : "border-border bg-card hover:border-primary/50"
+                  }`}
+                >
+                  {t === "original" ? "Original" : "Dark"} mode
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground block">Audio</Label>
+            <div className="flex items-center justify-between rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+              <div>
+                <div className="font-medium">Background music</div>
+                <div className="text-xs text-muted-foreground">Gentle ambient loop</div>
+              </div>
+              <Switch checked={settings.music} onCheckedChange={(v) => update({ music: v })} />
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-card p-4" style={{ boxShadow: "var(--shadow-tile)" }}>
+              <div>
+                <div className="font-medium">Sound effects</div>
+                <div className="text-xs text-muted-foreground">Correct, wrong, ticks, wins</div>
+              </div>
+              <Switch checked={settings.sfx} onCheckedChange={(v) => update({ sfx: v })} />
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3 block">Reset</Label>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button className="w-full px-4 py-3 rounded-xl bg-destructive text-destructive-foreground font-medium">
+                  Reset all settings & scores
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset everything?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This restores defaults and clears your best score and best streak. This can't be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={reset}>Yes, reset</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
