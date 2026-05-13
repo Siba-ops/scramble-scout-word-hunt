@@ -204,7 +204,7 @@ function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
 
 /* -------------------- Single Player -------------------- */
 
-type GenFn = ReturnType<typeof useServerFn<typeof generateWords>>;
+type GenFn = (args: { data: { difficulty: Difficulty } }) => Promise<Round>;
 
 interface ChildProps {
   stage: Stage;
