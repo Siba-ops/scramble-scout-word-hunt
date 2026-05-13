@@ -54,6 +54,7 @@ function Index() {
 
   // shared
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
+  const [reveal, setReveal] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const generate = useServerFn(generateWords);
   const [loading, setLoading] = useState(false);
@@ -65,9 +66,16 @@ function Index() {
     return () => clearTimeout(id);
   }, [flash]);
 
+  useEffect(() => {
+    if (!reveal) return;
+    const id = setTimeout(() => setReveal(null), 1400);
+    return () => clearTimeout(id);
+  }, [reveal]);
+
   return (
     <main className="min-h-screen px-6 py-10 relative">
       {flash && <Flash kind={flash} />}
+      {reveal && <RevealOverlay word={reveal} />}
 
       {stage === "mode" && <ModeScreen onPick={(m) => setStage(m === "single" ? "single-menu" : "multi-setup")} />}
 
@@ -82,6 +90,7 @@ function Index() {
           setLoadError={setLoadError}
           flash={flash}
           setFlash={setFlash}
+          setReveal={setReveal}
           inputRef={inputRef}
           onExit={() => setStage("mode")}
         />
@@ -103,6 +112,7 @@ function Index() {
           setLoadError={setLoadError}
           flash={flash}
           setFlash={setFlash}
+          setReveal={setReveal}
           inputRef={inputRef}
           onExit={() => setStage("mode")}
         />
@@ -124,6 +134,20 @@ function Flash({ kind }: { kind: "ok" | "bad" }) {
         }}
       >
         {kind === "ok" ? "Perfect!" : "Try again"}
+      </div>
+    </div>
+  );
+}
+
+function RevealOverlay({ word }: { word: string }) {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center animate-fade-in bg-background/60 backdrop-blur-sm">
+      <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-3">The word was</p>
+      <div
+        className="font-display font-black text-5xl md:text-8xl tracking-tight animate-scale-in"
+        style={{ color: "var(--primary)", textShadow: "0 8px 30px rgba(0,0,0,0.15)" }}
+      >
+        {word}
       </div>
     </div>
   );
@@ -216,12 +240,13 @@ interface ChildProps {
   setLoadError: (s: string | null) => void;
   flash: "ok" | "bad" | null;
   setFlash: (f: "ok" | "bad" | null) => void;
+  setReveal: (s: string | null) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onExit: () => void;
 }
 
 function SinglePlayer(props: ChildProps) {
-  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, inputRef, onExit } = props;
+  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, setReveal, inputRef, onExit } = props;
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [round, setRound] = useState<Round>([]);
   const [index, setIndex] = useState(0);
@@ -306,6 +331,17 @@ function SinglePlayer(props: ChildProps) {
     setTimeout(() => inputRef.current?.focus(), 0);
   }
 
+  function skip() {
+    if (!current || finished) return;
+    setReveal(current.word);
+    setStreak(0);
+    setLastBonus(0);
+    setGuess("");
+    sfx.wrong();
+    setIndex((i) => i + 1);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
   if (stage === "single-menu") {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center">
@@ -386,8 +422,9 @@ function SinglePlayer(props: ChildProps) {
             value={guess}
             onChange={setGuess}
             onSubmit={submit}
+            onSkip={skip}
             flash={flash}
-            hint="Wrong: −2 pts · Streak ≥ 2: bonus = streak × 5"
+            hint="Wrong: −2 pts · Streak ≥ 2: bonus = streak × 5 · Skip resets streak"
           />
         </>
       )}
@@ -416,7 +453,7 @@ interface PlayerAssignment {
 }
 
 function Multiplayer(props: ChildProps) {
-  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, inputRef, onExit } = props;
+  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, setReveal, inputRef, onExit } = props;
 
   const [playerNames, setPlayerNames] = useState<string[]>(["", ""]);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
@@ -580,6 +617,30 @@ function Multiplayer(props: ChildProps) {
       setGuess("");
       setTimeout(() => inputRef.current?.focus(), 0);
     }
+  }
+
+  function skipRound() {
+    if (!current || stage !== "multi-play") return;
+    setReveal(current.word);
+    sfx.wrong();
+    setFlash("bad");
+    setStreaks((s) => {
+      const c: [number, number] = [...s] as [number, number];
+      c[activeTeam] = 0;
+      return c;
+    });
+    setGuess("");
+    const next = roundIdx + 1;
+    setTimeout(() => {
+      if (next >= MULTI_TOTAL_ROUNDS) {
+        sfx.win();
+        setStage("multi-done");
+      } else {
+        setRoundIdx(next);
+        setPoolIdx((p) => p + 1);
+        setStage("multi-ready");
+      }
+    }, 1400);
   }
 
   function beginRound() {
@@ -772,8 +833,9 @@ function Multiplayer(props: ChildProps) {
               value={guess}
               onChange={setGuess}
               onSubmit={submitGuess}
+              onSkip={skipRound}
               flash={flash}
-              hint="Wrong: −1 pt · Streak ≥ 2: bonus = streak × 5"
+              hint="Wrong: −1 pt · Streak ≥ 2: bonus = streak × 5 · Skip ends round"
             />
           </>
         )}
@@ -876,6 +938,7 @@ function GuessForm({
   value,
   onChange,
   onSubmit,
+  onSkip,
   flash,
   hint,
 }: {
@@ -883,6 +946,7 @@ function GuessForm({
   value: string;
   onChange: (v: string) => void;
   onSubmit: (e: React.FormEvent) => void;
+  onSkip?: () => void;
   flash: "ok" | "bad" | null;
   hint: string;
 }) {
@@ -904,7 +968,18 @@ function GuessForm({
           Submit
         </button>
       </div>
-      <p className="text-xs text-muted-foreground mt-3">{hint}</p>
+      <div className="flex items-center justify-between mt-3 gap-3">
+        <p className="text-xs text-muted-foreground">{hint}</p>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive transition font-medium px-3 py-2 rounded-lg border border-border bg-card whitespace-nowrap"
+          >
+            I don't know
+          </button>
+        )}
+      </div>
     </form>
   );
 }
