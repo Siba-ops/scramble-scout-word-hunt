@@ -326,10 +326,11 @@ function SinglePlayer(props: ChildProps) {
   const finished = complete || timerOver;
 
   useEffect(() => {
-    if (finished && score > best) setBest(score);
-    if (finished && streak > bestStreak) setBestStreak(streak);
-    if (finished) sfx.win();
-  }, [finished, score, best, streak, bestStreak]);
+    if (finished) {
+      recordBest(score, streak);
+      sfx.win();
+    }
+  }, [finished, score, streak, recordBest]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
