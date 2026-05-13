@@ -619,7 +619,29 @@ function Multiplayer(props: ChildProps) {
     }
   }
 
-  function beginRound() {
+  function skipRound() {
+    if (!current || stage !== "multi-play") return;
+    setReveal(current.word);
+    sfx.wrong();
+    setFlash("bad");
+    setStreaks((s) => {
+      const c: [number, number] = [...s] as [number, number];
+      c[activeTeam] = 0;
+      return c;
+    });
+    setGuess("");
+    const next = roundIdx + 1;
+    setTimeout(() => {
+      if (next >= MULTI_TOTAL_ROUNDS) {
+        sfx.win();
+        setStage("multi-done");
+      } else {
+        setRoundIdx(next);
+        setPoolIdx((p) => p + 1);
+        setStage("multi-ready");
+      }
+    }, 1400);
+  }
     setTimeLeft(MULTI_ROUND_SECONDS);
     setGuess("");
     setStage("multi-play");
