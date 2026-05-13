@@ -913,6 +913,7 @@ function GuessForm({
   value,
   onChange,
   onSubmit,
+  onSkip,
   flash,
   hint,
 }: {
@@ -920,6 +921,7 @@ function GuessForm({
   value: string;
   onChange: (v: string) => void;
   onSubmit: (e: React.FormEvent) => void;
+  onSkip?: () => void;
   flash: "ok" | "bad" | null;
   hint: string;
 }) {
@@ -941,7 +943,18 @@ function GuessForm({
           Submit
         </button>
       </div>
-      <p className="text-xs text-muted-foreground mt-3">{hint}</p>
+      <div className="flex items-center justify-between mt-3 gap-3">
+        <p className="text-xs text-muted-foreground">{hint}</p>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive transition font-medium px-3 py-2 rounded-lg border border-border bg-card whitespace-nowrap"
+          >
+            I don't know
+          </button>
+        )}
+      </div>
     </form>
   );
 }
