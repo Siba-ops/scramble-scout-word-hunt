@@ -453,7 +453,7 @@ interface PlayerAssignment {
 }
 
 function Multiplayer(props: ChildProps) {
-  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, inputRef, onExit } = props;
+  const { stage, setStage, generate, loading, setLoading, loadError, setLoadError, flash, setFlash, setReveal, inputRef, onExit } = props;
 
   const [playerNames, setPlayerNames] = useState<string[]>(["", ""]);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
