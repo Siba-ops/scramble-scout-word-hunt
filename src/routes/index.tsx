@@ -139,6 +139,20 @@ function Flash({ kind }: { kind: "ok" | "bad" }) {
   );
 }
 
+function RevealOverlay({ word }: { word: string }) {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center animate-fade-in bg-background/60 backdrop-blur-sm">
+      <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-3">The word was</p>
+      <div
+        className="font-display font-black text-5xl md:text-8xl tracking-tight animate-scale-in"
+        style={{ color: "var(--primary)", textShadow: "0 8px 30px rgba(0,0,0,0.15)" }}
+      >
+        {word}
+      </div>
+    </div>
+  );
+}
+
 function Brand({ small }: { small?: boolean }) {
   return (
     <h1 className={small ? "text-2xl font-display font-bold" : "text-6xl md:text-8xl font-black mb-4 leading-[0.9]"}>
