@@ -54,6 +54,7 @@ function Index() {
 
   // shared
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
+  const [reveal, setReveal] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const generate = useServerFn(generateWords);
   const [loading, setLoading] = useState(false);
@@ -65,9 +66,16 @@ function Index() {
     return () => clearTimeout(id);
   }, [flash]);
 
+  useEffect(() => {
+    if (!reveal) return;
+    const id = setTimeout(() => setReveal(null), 1400);
+    return () => clearTimeout(id);
+  }, [reveal]);
+
   return (
     <main className="min-h-screen px-6 py-10 relative">
       {flash && <Flash kind={flash} />}
+      {reveal && <RevealOverlay word={reveal} />}
 
       {stage === "mode" && <ModeScreen onPick={(m) => setStage(m === "single" ? "single-menu" : "multi-setup")} />}
 
@@ -82,6 +90,7 @@ function Index() {
           setLoadError={setLoadError}
           flash={flash}
           setFlash={setFlash}
+          setReveal={setReveal}
           inputRef={inputRef}
           onExit={() => setStage("mode")}
         />
@@ -103,6 +112,7 @@ function Index() {
           setLoadError={setLoadError}
           flash={flash}
           setFlash={setFlash}
+          setReveal={setReveal}
           inputRef={inputRef}
           onExit={() => setStage("mode")}
         />
