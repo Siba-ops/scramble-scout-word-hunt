@@ -240,6 +240,7 @@ interface ChildProps {
   setLoadError: (s: string | null) => void;
   flash: "ok" | "bad" | null;
   setFlash: (f: "ok" | "bad" | null) => void;
+  setReveal: (s: string | null) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onExit: () => void;
 }
