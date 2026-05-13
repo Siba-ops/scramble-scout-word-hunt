@@ -593,7 +593,7 @@ function Multiplayer(props: ChildProps) {
           setPoolIdx((p) => p + 1);
           setStage("multi-ready");
         }
-      }, 900);
+      }, 1400);
       return;
     }
     const id = setInterval(() => {
