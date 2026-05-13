@@ -544,6 +544,8 @@ function Multiplayer(props: ChildProps) {
     setStreaks([0, 0]);
     setRoundIdx(0);
     setPoolIdx(0);
+    setCluesLeft(MULTI_TOTAL_CLUES);
+    setClueDisplay(null);
     setStage("multi-reveal");
 
     // pre-load words
