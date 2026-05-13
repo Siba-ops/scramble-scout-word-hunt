@@ -642,6 +642,8 @@ function Multiplayer(props: ChildProps) {
       }
     }, 1400);
   }
+
+  function beginRound() {
     setTimeLeft(MULTI_ROUND_SECONDS);
     setGuess("");
     setStage("multi-play");
