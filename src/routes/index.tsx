@@ -833,8 +833,9 @@ function Multiplayer(props: ChildProps) {
               value={guess}
               onChange={setGuess}
               onSubmit={submitGuess}
+              onSkip={skipRound}
               flash={flash}
-              hint="Wrong: −1 pt · Streak ≥ 2: bonus = streak × 5"
+              hint="Wrong: −1 pt · Streak ≥ 2: bonus = streak × 5 · Skip ends round"
             />
           </>
         )}
