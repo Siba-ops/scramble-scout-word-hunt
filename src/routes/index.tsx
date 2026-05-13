@@ -485,6 +485,8 @@ function Multiplayer(props: ChildProps) {
   const [streaks, setStreaks] = useState<[number, number]>([0, 0]);
   const [timeLeft, setTimeLeft] = useState(MULTI_ROUND_SECONDS);
   const [guess, setGuess] = useState("");
+  const [cluesLeft, setCluesLeft] = useState(MULTI_TOTAL_CLUES);
+  const [clueDisplay, setClueDisplay] = useState<string | null>(null);
 
   const activeTeam = (roundIdx % 2) as 0 | 1;
   const teamPlayers = useMemo(
@@ -492,6 +494,19 @@ function Multiplayer(props: ChildProps) {
     [assignments],
   );
   const current = pool[poolIdx];
+  const tilesText = clueDisplay ?? current?.scrambled ?? "";
+
+  // Reset clue display when the round / word changes
+  useEffect(() => {
+    setClueDisplay(null);
+  }, [poolIdx]);
+
+  function useClue() {
+    if (!current || stage !== "multi-play") return;
+    if (cluesLeft <= 0 || clueDisplay) return;
+    setClueDisplay(buildClue(current.word));
+    setCluesLeft((c) => c - 1);
+  }
 
   // Setup players
   function addPlayer() {
