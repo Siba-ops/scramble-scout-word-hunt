@@ -422,8 +422,9 @@ function SinglePlayer(props: ChildProps) {
             value={guess}
             onChange={setGuess}
             onSubmit={submit}
+            onSkip={skip}
             flash={flash}
-            hint="Wrong: −2 pts · Streak ≥ 2: bonus = streak × 5"
+            hint="Wrong: −2 pts · Streak ≥ 2: bonus = streak × 5 · Skip resets streak"
           />
         </>
       )}
