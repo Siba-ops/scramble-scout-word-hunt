@@ -331,6 +331,17 @@ function SinglePlayer(props: ChildProps) {
     setTimeout(() => inputRef.current?.focus(), 0);
   }
 
+  function skip() {
+    if (!current || finished) return;
+    setReveal(current.word);
+    setStreak(0);
+    setLastBonus(0);
+    setGuess("");
+    sfx.wrong();
+    setIndex((i) => i + 1);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
   if (stage === "single-menu") {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center">
