@@ -4,6 +4,12 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { POINTS, TIMER_SECONDS, type Difficulty } from "@/lib/words";
 import { generateWords } from "@/lib/words.functions";
 import { sfx } from "@/lib/sound";
+import { useSettings } from "@/lib/settings";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Settings as SettingsIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
