@@ -278,9 +278,10 @@ function SinglePlayer(props: ChildProps) {
   const [index, setIndex] = useState(0);
   const [guess, setGuess] = useState("");
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState(0);
+  const { settings, recordBest } = useSettings();
+  const best = settings.bestScore;
+  const bestStreak = settings.bestStreak;
   const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
   const [solved, setSolved] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
