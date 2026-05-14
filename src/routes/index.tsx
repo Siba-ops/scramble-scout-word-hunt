@@ -222,7 +222,7 @@ function LoadingBlock() {
 function ModeScreen({ onPick }: { onPick: (m: Mode) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative">
+    <div className="relative flex min-h-[calc(100vh-5rem)] w-full flex-col items-center justify-center">
       <button
         onClick={() => setOpen(true)}
         aria-label="Settings"
